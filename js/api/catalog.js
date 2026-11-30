@@ -140,6 +140,6 @@ window.Integracje = window.Integracje || {};
     }
   };
 
-  window.Integracje.katalog = MockKatalog;
+  window.Integracje.katalog = window.Integracje._dostawcyKatalogu.dummyjson;
   window.Integracje._dostawcyKatalogu = { mock: MockKatalog, api: ApiKatalog, dummyjson: DummyjsonKatalog, fakestore: FakestoreKatalog };
 })();
