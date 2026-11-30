@@ -12,8 +12,19 @@
   const formularz = document.getElementById("formularz-wyszukiwania");
   const pole = document.getElementById("pole-wyszukiwania");
 
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
   function formatujCena(c) {
     return c.toFixed(2).replace(".", ",") + " zł";
+  }
+
+  function mediaProduktu(p) {
+    if (p.zdjecie) {
+      return '<img src="' + p.zdjecie + '" alt="' + esc(p.nazwa) + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">';
+    }
+    return p.obrazek;
   }
 
   function odznakaStanu(p) {
@@ -26,13 +37,13 @@
     const url = "produkt.html?sku=" + encodeURIComponent(p.sku);
     const moznaKupic = p.dostepny && p.stan > 0;
     return '<article class="karta">' +
-      '<a href="' + url + '" class="karta-zdjecie" style="--hue:' + p.kolor + '" aria-label="' + p.nazwa + '">' + p.obrazek + '</a>' +
+      '<a href="' + url + '" class="karta-zdjecie" style="--hue:' + p.kolor + '" aria-label="' + esc(p.nazwa) + '">' + mediaProduktu(p) + '</a>' +
       '<div class="karta-tresc">' +
-      '<span class="karta-kategoria">' + p.kategoria + '</span>' +
-      '<h3 class="karta-nazwa"><a href="' + url + '">' + p.nazwa + '</a></h3>' +
+      '<span class="karta-kategoria">' + esc(p.kategoria) + '</span>' +
+      '<h3 class="karta-nazwa"><a href="' + url + '">' + esc(p.nazwa) + '</a></h3>' +
       '<p class="karta-cena">' + formatujCena(p.cena) + '</p>' +
       odznakaStanu(p) +
-      '<button class="przycisk przycisk-akcent przycisk-koszyk" data-sku="' + p.sku + '"' + (moznaKupic ? "" : " disabled") + '>' +
+      '<button class="przycisk przycisk-akcent przycisk-koszyk" data-sku="' + esc(p.sku) + '"' + (moznaKupic ? "" : " disabled") + '>' +
       (moznaKupic ? "Dodaj do koszyka" : "Niedostępny") + '</button>' +
       '</div></article>';
   }
@@ -65,12 +76,12 @@
     const kategorie = ["wszystkie"].concat(produkty.map(function (p) { return p.kategoria; }))
       .filter(function (v, i, arr) { return arr.indexOf(v) === i; });
     pasekKategorii.innerHTML = kategorie.map(function (k) {
-      return '<a href="index.html" data-kategoria="' + k + '" class="' + (k === kategoria ? "aktywna" : "") + '">' +
-        (k === "wszystkie" ? "Wszystkie" : k) + '</a>';
+      return '<a href="index.html" data-kategoria="' + esc(k) + '" class="' + (k === kategoria ? "aktywna" : "") + '">' +
+        (k === "wszystkie" ? "Wszystkie" : esc(k)) + '</a>';
     }).join("");
     filtrKategoria.innerHTML = kategorie.map(function (k) {
-      return '<option value="' + k + '"' + (k === kategoria ? " selected" : "") + '>' +
-        (k === "wszystkie" ? "Wszystkie" : k) + '</option>';
+      return '<option value="' + esc(k) + '"' + (k === kategoria ? " selected" : "") + '>' +
+        (k === "wszystkie" ? "Wszystkie" : esc(k)) + '</option>';
     }).join("");
   }
 
@@ -120,5 +131,9 @@
     produkty = dane;
     renderujKategorie();
     renderuj();
+  }).catch(function (err) {
+    siatka.innerHTML = '<p class="pusty">Nie udało się pobrać katalogu: ' + esc(err.message) +
+      '<br>Sprawdź konsolę (F12) i konfigurację w js/api/catalog.js</p>';
+    console.error(err);
   });
 })();

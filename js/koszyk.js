@@ -2,8 +2,19 @@
   const kontener = document.getElementById("koszyk-zawartosc");
   const podsumowanie = document.getElementById("podsumowanie");
 
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
   function formatujCena(c) {
     return c.toFixed(2).replace(".", ",") + " zł";
+  }
+
+  function miniMedia(p) {
+    if (p.zdjecie) {
+      return '<img src="' + p.zdjecie + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">';
+    }
+    return p.obrazek;
   }
 
   function renderuj() {
@@ -22,16 +33,16 @@
         const razem = p.cena * poz.ilosc;
         suma += razem;
         return '<tr>' +
-          '<td><span class="mini-zdjecie" style="--hue:' + p.kolor + '">' + p.obrazek + '</span></td>' +
-          '<td><a href="produkt.html?sku=' + encodeURIComponent(p.sku) + '">' + p.nazwa + '</a><br><small style="color:var(--kolor-tekstu-szary)">' + p.sku + '</small></td>' +
+          '<td><span class="mini-zdjecie" style="--hue:' + p.kolor + '">' + miniMedia(p) + '</span></td>' +
+          '<td><a href="produkt.html?sku=' + encodeURIComponent(p.sku) + '">' + esc(p.nazwa) + '</a><br><small style="color:var(--kolor-tekstu-szary)">' + esc(p.sku) + '</small></td>' +
           '<td>' + formatujCena(p.cena) + '</td>' +
           '<td><div class="ilosc">' +
-            '<button data-akcja="minus" data-sku="' + p.sku + '" aria-label="Mniej">−</button>' +
+            '<button data-akcja="minus" data-sku="' + esc(p.sku) + '" aria-label="Mniej">−</button>' +
             '<span>' + poz.ilosc + '</span>' +
-            '<button data-akcja="plus" data-sku="' + p.sku + '" aria-label="Więcej">+</button>' +
+            '<button data-akcja="plus" data-sku="' + esc(p.sku) + '" aria-label="Więcej">+</button>' +
           '</div></td>' +
           '<td><strong>' + formatujCena(razem) + '</strong></td>' +
-          '<td><button class="przycisk przycisk-pusty" data-akcja="usun" data-sku="' + p.sku + '">Usuń</button></td>' +
+          '<td><button class="przycisk przycisk-pusty" data-akcja="usun" data-sku="' + esc(p.sku) + '">Usuń</button></td>' +
           '</tr>';
       }).join("");
 
