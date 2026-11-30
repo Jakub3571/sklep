@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Mój Sklep</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="naglowek">
+  <div class="naglowek-gora">
+    <a class="logo" href="index.html">MÓJ<span>SKLEP</span></a>
+    <nav class="naglowek-koszyk">
+      <a href="konto.html" class="konto-link">Konto</a>
+      <a href="koszyk.html" class="koszyk-link">🛒 Koszyk <span class="licznik" id="licznik-koszyka">0</span></a>
+    </nav>
+  </div>
+</header>
+
+<main class="kontener">
+  <h1 style="margin-top:16px;">Checkout</h1>
+  <div class="szkielet-etapu">
+    <p><strong>Etap 2 — w przygotowaniu.</strong> Tutaj będzie checkout krokowy:</p>
+    <ol>
+      <li><strong>Dane i dostawa</strong> — adres lub wybór Paczkomatu (widget InPost) na podstawie <code>js/api/shipping.js</code></li>
+      <li><strong>Płatność</strong> — Przelewy24 / PayU / Stripe / BLIK / pobranie na podstawie <code>js/api/payments.js</code>; zamówienie przechodzi do realizacji <strong>wyłącznie po potwierdzeniu webhookiem</strong> od operatora płatności</li>
+      <li><strong>Podsumowanie</strong> — zgody: regulamin, RODO, informacja o 14 dniach na odstąpienie od umowy</li>
+      <li><strong>Potwierdzenie</strong> — e-mail do klienta przez <code>js/api/mail.js</code></li>
+    </ol>
+  </div>
+</main>
+
+<footer class="stopka">
+  <div class="stopka-kolumny">
+    <div>
+      <h3>Mój Sklep</h3>
+      <p>Twój sklep internetowy.</p>
+    </div>
+    <div>
+      <h3>Informacje</h3>
+      <a href="regulamin.html">Regulamin</a>
+      <a href="polityka-prywatnosci.html">Polityka prywatności (RODO)</a>
+      <a href="zwroty.html">Zwroty i reklamacje</a>
+    </div>
+    <div>
+      <h3>Płatności</h3>
+      <p>Przelewy24 · PayU · Stripe · BLIK · pobranie</p>
+    </div>
+    <div>
+      <h3>Dostawa</h3>
+      <p>InPost Paczkomaty · kurier DPD / DHL · Poczta Polska</p>
+    </div>
+  </div>
+  <p class="stopka-stop">© 2025 Mój Sklep. Wszelkie prawa zastrzeżone.</p>
+</footer>
+
+<script src="js/config.local.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

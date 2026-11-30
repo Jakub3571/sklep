@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel administracyjny — Mój Sklep</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="naglowek">
+  <div class="naglowek-gora">
+    <a class="logo" href="index.html">MÓJ<span>SKLEP</span> <small style="font-weight:400;font-size:.8rem;color:#f59e0b;">ADMIN</small></a>
+    <nav class="naglowek-koszyk">
+      <a href="index.html" class="konto-link">Zobacz sklep</a>
+    </nav>
+  </div>
+</header>
+
+<main class="kontener">
+  <h1 style="margin-top:16px;">Panel administracyjny</h1>
+  <div class="szkielet-etapu">
+    <p><strong>Etap 4 — w przygotowaniu.</strong> Moduły panelu:</p>
+    <ul>
+      <li><strong>Dashboard</strong> — sprzedaż, zamówienia, niskie stany, błędy synchronizacji z API hurtowni</li>
+      <li><strong>Produkty</strong> — edycja nazwy sprzedażowej, opisu, zdjęć, kategorii, SEO, specyfikacji (tekst + wgrywany plik PDF/CSV); włączanie/wyłączanie produktu niezależnie od stanu w hurtowni</li>
+      <li><strong>Synchronizacja katalogu</strong> — ostatnie przebiegi, historia, błędy, zmiany cen hurtowych; adapter API: <code>js/api/catalog.js</code></li>
+      <li><strong>Marże i ceny</strong> — marża globalna / per kategoria / per produkt, zaokrąglenie psychologiczne (np. ,99), automatyczne przeliczenie ceny sprzedaży po zmianie ceny hurtowej</li>
+      <li><strong>Zamówienia</strong> — statusy, faktury, zwroty i reklamacje</li>
+      <li><strong>Kody rabatowe, koszty dostawy, treści stron</strong> — regulamin, RODO, FAQ</li>
+      <li><strong>Role</strong> — administrator + pracownik z ograniczonymi uprawnieniami</li>
+    </ul>
+    <p>Ważne: dane hurtowe (cena hurtowa, nazwa hurtowa, SKU hurtowni) nigdy nie mogą być widoczne w publicznym sklepie — synchronizacja aktualizuje tylko stan i dostępność.</p>
+  </div>
+</main>
+
+<footer class="stopka">
+  <div class="stopka-kolumny">
+    <div>
+      <h3>Mój Sklep</h3>
+      <p>Twój sklep internetowy.</p>
+    </div>
+    <div>
+      <h3>Informacje</h3>
+      <a href="regulamin.html">Regulamin</a>
+      <a href="polityka-prywatnosci.html">Polityka prywatności (RODO)</a>
+      <a href="zwroty.html">Zwroty i reklamacje</a>
+    </div>
+    <div>
+      <h3>Płatności</h3>
+      <p>Przelewy24 · PayU · Stripe · BLIK · pobranie</p>
+    </div>
+    <div>
+      <h3>Dostawa</h3>
+      <p>InPost Paczkomaty · kurier DPD / DHL · Poczta Polska</p>
+    </div>
+  </div>
+  <p class="stopka-stop">© 2025 Mój Sklep. Wszelkie prawa zastrzeżone.</p>
+</footer>
+
+<script src="js/config.local.js"></script>
+<script src="js/config.js"></script>
+</body>
+</html>

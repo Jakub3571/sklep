@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Mój Sklep — katalog produktów, koszyk i zakupy online.">
+<title>Mój Sklep — strona główna</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="naglowek">
+  <div class="naglowek-gora">
+    <a class="logo" href="index.html">MÓJ<span>SKLEP</span></a>
+    <form class="wyszukiwarka" id="formularz-wyszukiwania">
+      <input type="search" id="pole-wyszukiwania" placeholder="Szukaj produktów..." aria-label="Szukaj produktów">
+      <button type="submit">Szukaj</button>
+    </form>
+    <nav class="naglowek-koszyk">
+      <a href="konto.html" class="konto-link">Konto</a>
+      <a href="koszyk.html" class="koszyk-link">🛒 Koszyk <span class="licznik" id="licznik-koszyka">0</span></a>
+    </nav>
+  </div>
+  <nav class="kategorie" id="pasek-kategorii">
+    <a href="index.html" data-kategoria="wszystkie" class="aktywna">Wszystkie</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-tresc">
+    <h1>Promocje <em>sezonu</em></h1>
+    <p>Sprawdź najnowsze produkty w najlepszych cenach. Darmowa dostawa od 300 zł.</p>
+    <a href="#katalog" class="przycisk przycisk-akcent">Zobacz ofertę</a>
+  </div>
+</section>
+
+<main class="kontener" id="katalog">
+  <div class="pasek-filtrow">
+    <label>Kategoria:
+      <select id="filtr-kategoria">
+        <option value="wszystkie">Wszystkie</option>
+      </select>
+    </label>
+    <label>Sortuj:
+      <select id="filtr-sortowanie">
+        <option value="domyslnie">Domyślnie</option>
+        <option value="cena-rosnaco">Cena: od najniższej</option>
+        <option value="cena-malejaco">Cena: od najwyższej</option>
+        <option value="nazwa">Nazwa A-Z</option>
+      </select>
+    </label>
+  </div>
+  <p class="info-wyniki" id="info-wyniki"></p>
+  <section class="siatka-produktow" id="siatka-produktow"></section>
+</main>
+
+<footer class="stopka">
+  <div class="stopka-kolumny">
+    <div>
+      <h3>Mój Sklep</h3>
+      <p>Twój sklep internetowy.</p>
+    </div>
+    <div>
+      <h3>Informacje</h3>
+      <a href="regulamin.html">Regulamin</a>
+      <a href="polityka-prywatnosci.html">Polityka prywatności (RODO)</a>
+      <a href="zwroty.html">Zwroty i reklamacje</a>
+    </div>
+    <div>
+      <h3>Płatności</h3>
+      <p>Przelewy24 · PayU · Stripe · BLIK · pobranie</p>
+    </div>
+    <div>
+      <h3>Dostawa</h3>
+      <p>InPost Paczkomaty · kurier DPD / DHL · Poczta Polska</p>
+    </div>
+  </div>
+  <p class="stopka-stop">© 2025 Mój Sklep. Wszelkie prawa zastrzeżone.</p>
+</footer>
+
+<script src="js/config.local.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data/mockCatalog.js"></script>
+<script src="js/data/mapaKategorii.js"></script>
+<script src="js/api/catalog.js"></script>
+<script src="js/api/payments.js"></script>
+<script src="js/api/shipping.js"></script>
+<script src="js/api/mail.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
