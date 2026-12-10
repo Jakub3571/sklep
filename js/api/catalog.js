@@ -82,6 +82,7 @@ window.Integracje = window.Integracje || {};
         const odp = await fetch(baza + "/api/products");
         if (!odp.ok) throw new Error("HTTP " + odp.status);
         const lista = await odp.json();
+        if (!Array.isArray(lista) || !lista.length) throw new Error("backend zwrócił pustą listę (brak synchronizacji z TIM)");
         return lista.map(function (p) { return normalizuj(p); });
       } catch (e) {
         // Fallback tylko na demo, gdy backend nie działa — w produkcji go usuń.
@@ -147,7 +148,7 @@ window.Integracje = window.Integracje || {};
       return this.pobierzProdukty();
     }
   };
-
+  window.Integracje.katalog = window.Integracje._dostawcyKatalogu.dummyjson;
   window.Integracje._dostawcyKatalogu = { mock: MockKatalog, api: ApiKatalog, dummyjson: DummyjsonKatalog, fakestore: FakestoreKatalog };
   window.Integracje.katalog = window.Integracje._dostawcyKatalogu.api;
 })();
