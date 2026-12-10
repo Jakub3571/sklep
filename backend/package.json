@@ -1,0 +1,14 @@
+{
+  "name": "sklep-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend sklepu: API dla frontendu + synchronizacja katalogu z TIM (GraphQL)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sync": "node -e \"require('./integrations/tim/sync').syncCatalog().then(r => console.log(r)).catch(e => { console.error(e.message); process.exit(1); })\""
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
