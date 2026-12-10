@@ -1,5 +1,5 @@
 window.CONFIG_LOCAL = {
-  apiUrl: "https://twoj-backend.example.com",
+  apiUrl: "http://localhost:3000",
   marzaDomyslna: 0.3,
   klucze: {
     KATALOG_API_URL: "https://api.hurtowni.example.com/v1",

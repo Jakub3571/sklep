@@ -1,5 +1,7 @@
 js/config.local.js
 config.local.js
+backend/.env
+backend/data/
 node_modules/
 *.log
 .DS_Store

@@ -74,26 +74,34 @@ window.Integracje = window.Integracje || {};
     normalizujProdukt: normalizuj,
 
     async pobierzProdukty() {
-      // TODO: TUTAJ WPISZ PRAWDZIWE API HURTOWNI, np.:
-      // const odp = await fetch(window.Config.klucze.KATALOG_API_URL + "/produkty", {
-      //   headers: { "Authorization": "Bearer " + window.Config.klucze.KATALOG_API_KEY }
-      // });
-      // if (!odp.ok) throw new Error("API katalogu zwróciło błąd HTTP " + odp.status);
-      // const dane = await odp.json();
-      // const lista = Array.isArray(dane) ? dane : (dane.produkty || dane.items || dane.data || []);
-      // return lista.map((p) => this.normalizujProdukt(p));
-      // Każdy produkt przechodzi przez normalizujProdukt: ID kategorii z mapy
-      // (js/data/mapaKategorii.js) zamienia się na nazwę, a cenaHurtowa
-      // NIGDY nie wychodzi poza adapter — na front wychodzi tylko cena sprzedaży.
-      throw new Error("Brak konfiguracji katalogu: skopiuj js/config.local.example.js do js/config.local.js i uzupełnij KATALOG_API_URL oraz KATALOG_API_KEY.");
+      // Sklep pobiera produkty z NASZEGO backendu (GET /api/products).
+      // Backend sam synchronizuje dane z TIM (GraphQL, token) — dane dostępowe
+      // TIM nigdy nie trafiają do przeglądarki klienta.
+      const baza = window.Config.apiUrl || "http://localhost:3000";
+      try {
+        const odp = await fetch(baza + "/api/products");
+        if (!odp.ok) throw new Error("HTTP " + odp.status);
+        const lista = await odp.json();
+        return lista.map(function (p) { return normalizuj(p); });
+      } catch (e) {
+        // Fallback tylko na demo, gdy backend nie działa — w produkcji go usuń.
+        console.warn("[Katalog] Backend niedostępny (" + e.message + ") — fallback DummyJSON (tylko demo)");
+        return window.Integracje._dostawcyKatalogu.dummyjson.pobierzProdukty();
+      }
     },
     async pobierzProdukt(sku) {
-      const wszystkie = await this.pobierzProdukty();
-      return wszystkie.find(function (p) { return p.sku === sku; }) || null;
+      const baza = window.Config.apiUrl || "http://localhost:3000";
+      try {
+        const odp = await fetch(baza + "/api/products/" + encodeURIComponent(sku));
+        if (odp.status === 404) return null;
+        if (!odp.ok) throw new Error("HTTP " + odp.status);
+        return normalizuj(await odp.json());
+      } catch (e) {
+        const wszystkie = await this.pobierzProdukty();
+        return wszystkie.find(function (p) { return p.sku === String(sku); }) || null;
+      }
     },
     async synchronizujStanyICeny() {
-      // TODO: w produkcji synchronizację co 15-60 min robi backend (cron),
-      // tutaj zostawiamy tylko ręczne odświeżenie dla demo.
       return this.pobierzProdukty();
     }
   };
@@ -141,5 +149,5 @@ window.Integracje = window.Integracje || {};
   };
 
   window.Integracje._dostawcyKatalogu = { mock: MockKatalog, api: ApiKatalog, dummyjson: DummyjsonKatalog, fakestore: FakestoreKatalog };
-  window.Integracje.katalog = window.Integracje._dostawcyKatalogu.dummyjson;
+  window.Integracje.katalog = window.Integracje._dostawcyKatalogu.api;
 })();
