@@ -1,7 +1,7 @@
 const { graphqlRequest } = require("./client");
 const { getTimToken } = require("./auth");
 const { parseCsv, toNumberPl, znajdzKolumne } = require("./csv");
-const db = require("../../db");
+const store = require("../../store");
 
 const Q_PRODUCTS_FEED = `query { productsFeed { products_feed_file_url } }`;
 const Q_INVENTORY = `query { inventory { stock_file_url } }`;
@@ -107,10 +107,10 @@ async function syncCatalog() {
     .map(function (p) { return normalizujProduktTim(p, cenyMapa, stanyMapa); })
     .filter(function (p) { return p !== null; });
 
-  db.zapiszProdukty(produkty);
-  db.zapiszKategorie(kategorie);
+const czas = new Date().toISOString();
+await store.save({ produkty: produkty, kategorie: kategorie, meta: { czas: czas } });
 
-  return { zsynchronizowano: produkty.length, stany: Object.keys(stanyMapa).length, ceny: Object.keys(cenyMapa).length, kategorie: kategorie.length, czas: new Date().toISOString() };
+  return { zsynchronizowano: produkty.length, stany: Object.keys(stanyMapa).length, ceny: Object.keys(cenyMapa).length, kategorie: kategorie.length, czas: czas };
 }
 
 module.exports = { syncCatalog: syncCatalog, normalizujProduktTim: normalizujProduktTim };

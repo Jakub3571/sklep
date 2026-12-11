@@ -1,4 +1,10 @@
 const serverless = require("serverless-http");
-const { app } = require("../../backend/server");
+const backend = require("../../backend/server");
 
-exports.handler = serverless(app);
+const base = serverless(backend.app);
+
+exports.handler = async (event, context) => {
+  const p = backend.zapewnijDane().catch(function (e) { console.error("sync w tle:", e.message); });
+  if (context && context.waitUntil) context.waitUntil(p);
+  return base(event, context);
+};
