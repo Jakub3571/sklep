@@ -33,40 +33,59 @@ function bezDanychHurtowych(p) {
   return kopia;
 }
 
-app.get("/api/products", function (req, res) {
+let syncing = null;
+async function zapewnijDane() {
+  const meta = db.pobierzMeta();
+  const stale = !meta.czas || (Date.now() - new Date(meta.czas).getTime()) > 30 * 60 * 1000;
+  if (db.pobierzProdukty().length > 0 && !stale) return;
+  if (!syncing) {
+    syncing = syncCatalog()
+      .then(function (r) { db.zapiszMeta({ czas: r.czas }); })
+      .finally(function () { syncing = null; });
+  }
+  await syncing.catch(function (e) { console.error("sync:", e.message); });
+}
+
+app.get("/", function (req, res) {
+  res.json({ ok: true, endpointy: ["/api/products", "/api/products/:sku", "/api/categories", "POST /api/sync"] });
+});
+
+app.get("/api/products", async function (req, res) {
+  await zapewnijDane();
   res.json(db.pobierzProdukty().map(bezDanychHurtowych));
 });
 
-app.get("/api/products/:sku", function (req, res) {
+app.get("/api/products/:sku", async function (req, res) {
+  await zapewnijDane();
   const p = db.pobierzProdukt(req.params.sku);
   if (!p) return res.status(404).json({ error: "Nie znaleziono produktu" });
   res.json(bezDanychHurtowych(p));
 });
 
-app.get("/api/categories", function (req, res) {
+app.get("/api/categories", async function (req, res) {
+  await zapewnijDane();
   res.json(db.pobierzKategorie());
 });
 
 app.post("/api/sync", async function (req, res) {
   try {
-    res.json(await syncCatalog());
+    const r = await syncCatalog();
+    db.zapiszMeta({ czas: r.czas });
+    res.json(r);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
 if (require.main === module) {
-  app.listen(PORT, async function () {
+  app.listen(PORT, function () {
     console.log("Backend sklepu działa: http://localhost:" + PORT);
-    try {
-      const r = await syncCatalog();
-      console.log("Synchronizacja startowa OK:", r.zsynchronizowano, "produktów");
-    } catch (e) {
-      console.warn("Synchronizacja startowa nieudana (sprawdź backend/.env i dane TIM):", e.message);
-    }
+    syncCatalog()
+      .then(function (r) { db.zapiszMeta({ czas: r.czas }); console.log("Synchronizacja startowa OK:", r.zsynchronizowano, "produktów"); })
+      .catch(function (e) { console.warn("Synchronizacja startowa nieudana (sprawdź backend/.env i dane TIM):", e.message); });
     setInterval(function () {
       syncCatalog()
-        .then(function (r) { console.log("Sync cykliczny:", r.zsynchronizowano, "produktów"); })
+        .then(function (r) { db.zapiszMeta({ czas: r.czas }); console.log("Sync cykliczny:", r.zsynchronizowano, "produktów"); })
         .catch(function (e) { console.error("Sync cykliczny błąd:", e.message); });
     }, 30 * 60 * 1000);
   });
