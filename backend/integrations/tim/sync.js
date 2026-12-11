@@ -1,58 +1,57 @@
 const { graphqlRequest } = require("./client");
 const { getTimToken } = require("./auth");
+const { parseCsv, toNumberPl, znajdzKolumne } = require("./csv");
 const db = require("../../db");
 
-const Q_CATEGORIES = `
-  query {
-    categories { id name }
-  }
-`;
+const Q_PRODUCTS_FEED = `query { productsFeed { products_feed_file_url } }`;
+const Q_INVENTORY = `query { inventory { stock_file_url } }`;
+const Q_PRICE_LIST = `query { priceList { link } }`;
+const Q_CATEGORIES = `query { category { _id name subcategories { subcategories { _id name } } } }`;
 
-const Q_PRODUCTS_FEED = `
-  query ProductsFeed($offset: Int!, $limit: Int!) {
-    productsFeed(offset: $offset, limit: $limit) {
-      total
-      items { sku name description categoryId category { id name } images priceNet }
-    }
-  }
-`;
+async function pobierzPlikCsv(url, token, opis) {
+  if (!url) throw new Error("TIM nie zwrócił linku do pliku: " + opis);
+  const res = await fetch(url, { headers: { "X-Api-Token": token } });
+  if (!res.ok) throw new Error("Pobieranie pliku " + opis + " — HTTP " + res.status);
+  return parseCsv(await res.text());
+}
 
-const Q_INVENTORY = `
-  query {
-    inventory { sku quantity available }
-  }
-`;
-
-const Q_PRICE_LIST = `
-  query {
-    priceList { sku priceNet }
-  }
-`;
-
-function normalizujProduktTim(p, kategorieMapa, cenyMapa, stanyMapa) {
-  const katId = p.categoryId !== undefined && p.categoryId !== null ? p.categoryId
-    : (p.category && p.category.id !== undefined ? p.category.id : null);
-  let kategoria = (p.category && p.category.name) || (katId !== null ? kategorieMapa[String(katId)] : "") || "";
-  if (!kategoria) kategoria = "Inne";
-  const stan = Number(stanyMapa[String(p.sku)] && stanyMapa[String(p.sku)].quantity !== undefined
-    ? stanyMapa[String(p.sku)].quantity
-    : (p.stock !== undefined ? p.stock : 0));
-  const cenaHurtowa = Number(cenyMapa[String(p.sku)] !== undefined ? cenyMapa[String(p.sku)] : (p.priceNet || 0));
+function normalizujProduktTim(p, cenyMapa, stanyMapa) {
+  const sku = znajdzKolumne(p, ["sku", "indeks"]) || (p.__row && p.__row[0]) || "";
+  if (!sku) return null;
+  const stan = stanyMapa[sku] !== undefined ? stanyMapa[sku].quantity : toNumberPl(znajdzKolumne(p, ["qty", "quantity", "stock", "stan"]));
+  const shipping = znajdzKolumne(p, ["shipping"]) || "";
+  const cenaHurtowa = cenyMapa[sku] !== undefined ? cenyMapa[sku] : toNumberPl(znajdzKolumne(p, ["price", "cena"]));
   const marza = Number(process.env.MARZA_DOMYSLNA || 0.3);
   const cena = Math.round(cenaHurtowa * (1 + marza) * 100) / 100;
-  const zdjecie = Array.isArray(p.images) && p.images.length ? p.images[0] : (p.photo || "");
+  const specyfikacja = {};
+  const ean = znajdzKolumne(p, ["ean"]);
+  const producent = znajdzKolumne(p, ["producer", "manufacturer", "producent"]);
+  const ref = znajdzKolumne(p, ["reference_number", "ref_num", "referencyjny"]);
+  const packageSize = znajdzKolumne(p, ["package_size", "gabaryt"]);
+  const waga = znajdzKolumne(p, ["logistic_weight", "waga"]);
+  const wys = znajdzKolumne(p, ["logistic_height"]);
+  const szer = znajdzKolumne(p, ["logistic_width"]);
+  const dl = znajdzKolumne(p, ["logistic_length"]);
+  if (ean) specyfikacja["EAN"] = ean;
+  if (producent) specyfikacja["Producent"] = producent;
+  if (ref) specyfikacja["Nr referencyjny"] = ref;
+  if (packageSize) specyfikacja["Gabaryt"] = packageSize;
+  if (waga) specyfikacja["Waga"] = toNumberPl(waga) + " kg";
+  if (wys || szer || dl) specyfikacja["Wymiary (wys×szer×dł)"] = [wys, szer, dl].filter(Boolean).join(" × ") + " cm";
+  if (shipping) specyfikacja["Czas realizacji"] = shipping;
+  if (znajdzKolumne(p, ["is_vendor"]) === "1") specyfikacja["Magazyn"] = "zewnętrzny dostawcy";
   return {
-    sku: String(p.sku || p.id || ""),
-    nazwa: p.name || p.title || "",
-    kategoria: kategoria,
+    sku: String(sku),
+    nazwa: znajdzKolumne(p, ["name", "nazwa"]) || sku,
+    kategoria: znajdzKolumne(p, ["category", "kategoria"]) || "Inne",
     cena: cena,
     stan: stan,
-    dostepny: stan > 0,
-    zdjecie: zdjecie,
+    dostepny: stan > 0 && shipping.toLowerCase() !== "niedostępny",
+    zdjecie: znajdzKolumne(p, ["default_image", "image", "zdjecie"]) || "",
     obrazek: "📦",
     kolor: 210,
-    opis: p.description || "",
-    specyfikacja: p.attributes || {},
+    opis: "",
+    specyfikacja: specyfikacja,
     pliki: [],
     _cenaHurtowa: cenaHurtowa
   };
@@ -61,39 +60,57 @@ function normalizujProduktTim(p, kategorieMapa, cenyMapa, stanyMapa) {
 async function syncCatalog() {
   const token = await getTimToken();
 
-  const cats = await graphqlRequest(Q_CATEGORIES, {}, token);
-  const kategorieMapa = {};
-  (cats.categories || []).forEach(function (c) { kategorieMapa[String(c.id)] = c.name; });
+  const feed = await graphqlRequest(Q_PRODUCTS_FEED, {}, token);
+  const produktyCsv = await pobierzPlikCsv(feed.productsFeed && feed.productsFeed.products_feed_file_url, token, "productsFeed");
 
-  const limit = 100;
-  let offset = 0;
-  const wszystkie = [];
-  while (true) {
-    const d = await graphqlRequest(Q_PRODUCTS_FEED, { offset: offset, limit: limit }, token);
-    const feed = d.productsFeed || { items: [], total: 0 };
-    const items = feed.items || [];
-    if (!items.length) break;
-    wszystkie.push.apply(wszystkie, items);
-    if (items.length < limit || wszystkie.length >= (feed.total || 0)) break;
-    offset += limit;
+  let stanyMapa = {};
+  try {
+    const inv = await graphqlRequest(Q_INVENTORY, {}, token);
+    const invCsv = await pobierzPlikCsv(inv.inventory && inv.inventory.stock_file_url, token, "inventory");
+    invCsv.forEach(function (r) {
+      const sku = znajdzKolumne(r, ["sku", "indeks"]) || (r.__row && r.__row[0]) || "";
+      if (!sku) return;
+      stanyMapa[sku] = { quantity: toNumberPl(znajdzKolumne(r, ["qty", "quantity", "stock", "stan", "ilosc"])) };
+    });
+  } catch (e) {
+    console.warn("inventory niedostępne, stany z productsFeed:", e.message);
   }
 
-  const inv = await graphqlRequest(Q_INVENTORY, {}, token);
-  const stanyMapa = {};
-  (inv.inventory || []).forEach(function (i) { stanyMapa[String(i.sku)] = i; });
+  let cenyMapa = {};
+  try {
+    const pr = await graphqlRequest(Q_PRICE_LIST, {}, token);
+    const prCsv = await pobierzPlikCsv(pr.priceList && pr.priceList.link, token, "priceList");
+    prCsv.forEach(function (r) {
+      const sku = r["Column2"] || znajdzKolumne(r, ["sku", "indeks"]) || (r.__row && r.__row[1]) || "";
+      const cena = r["Column6"] !== undefined ? r["Column6"] : (r.__row && r.__row[5]) || znajdzKolumne(r, ["cena", "price"]);
+      if (sku) cenyMapa[sku] = toNumberPl(cena);
+    });
+  } catch (e) {
+    console.warn("priceList niedostępne, ceny z productsFeed:", e.message);
+  }
 
-  const pr = await graphqlRequest(Q_PRICE_LIST, {}, token);
-  const cenyMapa = {};
-  (pr.priceList || []).forEach(function (p) { cenyMapa[String(p.sku)] = p.priceNet; });
+  let kategorie = [];
+  try {
+    const cat = await graphqlRequest(Q_CATEGORIES, {}, token);
+    (cat.category || []).forEach(function flatten(c) {
+      if (!c) return;
+      kategorie.push({ id: String(c._id), nazwa: c.name });
+      let subs = c.subcategories;
+      if (subs && !Array.isArray(subs)) subs = subs.subcategories || [];
+      (subs || []).forEach(flatten);
+    });
+  } catch (e) {
+    console.warn("kategorie niedostępne:", e.message);
+  }
 
-  const produkty = wszystkie.map(function (p) {
-    return normalizujProduktTim(p, kategorieMapa, cenyMapa, stanyMapa);
-  });
+  const produkty = produktyCsv
+    .map(function (p) { return normalizujProduktTim(p, cenyMapa, stanyMapa); })
+    .filter(function (p) { return p !== null; });
 
   db.zapiszProdukty(produkty);
-  db.zapiszKategorie(Object.keys(kategorieMapa).map(function (id) { return { id: id, nazwa: kategorieMapa[id] }; }));
+  db.zapiszKategorie(kategorie);
 
-  return { zsynchronizowano: produkty.length, czas: new Date().toISOString() };
+  return { zsynchronizowano: produkty.length, stany: Object.keys(stanyMapa).length, ceny: Object.keys(cenyMapa).length, kategorie: kategorie.length, czas: new Date().toISOString() };
 }
 
 module.exports = { syncCatalog: syncCatalog, normalizujProduktTim: normalizujProduktTim };
