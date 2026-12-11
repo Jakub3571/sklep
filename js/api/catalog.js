@@ -74,10 +74,7 @@ window.Integracje = window.Integracje || {};
     normalizujProdukt: normalizuj,
 
     async pobierzProdukty() {
-      // Sklep pobiera produkty z NASZEGO backendu (GET /api/products).
-      // Backend sam synchronizuje dane z TIM (GraphQL, token) — dane dostępowe
-      // TIM nigdy nie trafiają do przeglądarki klienta.
-      const baza = window.Config.apiUrl || "http://localhost:3000";
+      const baza = window.Config.apiUrl || "";
       try {
         const odp = await fetch(baza + "/api/products");
         if (!odp.ok) throw new Error("HTTP " + odp.status);
@@ -85,13 +82,12 @@ window.Integracje = window.Integracje || {};
         if (!Array.isArray(lista) || !lista.length) throw new Error("backend zwrócił pustą listę (brak synchronizacji z TIM)");
         return lista.map(function (p) { return normalizuj(p); });
       } catch (e) {
-        // Fallback tylko na demo, gdy backend nie działa — w produkcji go usuń.
         console.warn("[Katalog] Backend niedostępny (" + e.message + ") — fallback DummyJSON (tylko demo)");
         return window.Integracje._dostawcyKatalogu.dummyjson.pobierzProdukty();
       }
     },
     async pobierzProdukt(sku) {
-      const baza = window.Config.apiUrl || "http://localhost:3000";
+      const baza = window.Config.apiUrl || "";
       try {
         const odp = await fetch(baza + "/api/products/" + encodeURIComponent(sku));
         if (odp.status === 404) return null;
@@ -148,7 +144,7 @@ window.Integracje = window.Integracje || {};
       return this.pobierzProdukty();
     }
   };
-  window.Integracje.katalog = window.Integracje._dostawcyKatalogu.dummyjson;
+
   window.Integracje._dostawcyKatalogu = { mock: MockKatalog, api: ApiKatalog, dummyjson: DummyjsonKatalog, fakestore: FakestoreKatalog };
   window.Integracje.katalog = window.Integracje._dostawcyKatalogu.api;
 })();
